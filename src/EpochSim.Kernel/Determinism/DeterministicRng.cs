@@ -21,11 +21,11 @@ public sealed class DeterministicRng(ulong seed, RngVersion version = RngVersion
         if (maxExclusive <= minInclusive)
             throw new ArgumentOutOfRangeException(nameof(maxExclusive),
                 $"maxExclusive ({maxExclusive}) must be greater than minInclusive ({minInclusive}).");
-        var range = (ulong)(maxExclusive - minInclusive);
+        var range = (ulong)((long)maxExclusive - minInclusive);
         var value = _version == RngVersion.V1
             ? NextU64() % range
             : NextU64Unbiased(range);
-        return (int)value + minInclusive;
+        return (int)((long)value + minInclusive);
     }
 
     public double NextDouble01() => (NextU64() >> 11) * (1.0 / (1UL << 53));

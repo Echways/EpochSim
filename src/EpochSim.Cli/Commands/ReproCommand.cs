@@ -97,7 +97,7 @@ public sealed class ReproCommand : DomainCommandBase
             engine.ReplayFromLogStream(
                 state: world,
                 seed: seed,
-                start: new SimTime(snapshotTick + 1),
+                start: new SimTime(checked(snapshotTick + 1)),
                 endInclusive: new SimTime(failureTick),
                 entries: entries,
                 codec: codec,

@@ -3,6 +3,22 @@ using Xunit;
 
 public sealed class RngTests
 {
+    [Theory]
+    [InlineData(RngVersion.V1)]
+    [InlineData(RngVersion.V2)]
+    public void NextInt_WideRangeUsesFullUnsignedWidth(RngVersion version)
+    {
+        var rng = new DeterministicRng(42, version);
+        var mirror = new DeterministicRng(42, version);
+        const int min = -2_000_000_000;
+        const int max = 1_000_000_000;
+        for (var i = 0; i < 100; i++)
+        {
+            var expected = min + (long)(mirror.NextU64() % 3_000_000_000UL);
+            Assert.Equal(expected, rng.NextInt(min, max));
+        }
+    }
+
     [Fact]
     public void SameSeed_ProducesSameSequence_V1()
     {
