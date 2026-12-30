@@ -18,7 +18,7 @@ public sealed class BisectCommand : DomainCommandBase
     private const int MaxEventLines = 20;
     private const string StateDiffFileName = "statediff.txt";
 
-    public string Help =>
+    public override string Help =>
         """
         bisect <artifactsRoot> [runId] [--end-tick N] [--seed N]
 

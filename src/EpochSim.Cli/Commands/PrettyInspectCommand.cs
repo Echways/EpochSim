@@ -6,6 +6,8 @@ namespace EpochSim.Cli.Commands;
 
 public sealed class PrettyInspectCommand : ICliCommand
 {
+    public string Help => "pretty-inspect <artifactsRoot> [runId]";
+
     public int Execute(CommandContext ctx, string[] args)
     {
         var runArg = args.Length > 0 ? args[0] : "";

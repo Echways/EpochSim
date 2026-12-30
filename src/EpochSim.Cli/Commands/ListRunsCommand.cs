@@ -6,6 +6,8 @@ namespace EpochSim.Cli.Commands;
 
 public sealed class ListRunsCommand : ICliCommand
 {
+    public string Help => "list-runs <artifactsRoot> [limit]";
+
     public int Execute(CommandContext ctx, string[] args)
     {
         var limit = args.Length > 0 && CliParsing.TryParseInt(args[0], out var limitArg) ? limitArg : 20;

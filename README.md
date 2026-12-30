@@ -127,11 +127,13 @@ A failure names the seed, the tick and the changed state fields. More in [Testin
 
 ## Command line
 
+Use a fresh run ID in place of `example`. To select a registered domain for a run or replay, pass `--adapter name` after the artifacts root. Run `epochsim list-adapters` to see the available names.
+
 ```bash
-epochsim fuzz --adapter fuzzbug --seeds 1..1000
-epochsim verify-run artifacts <runId>
-epochsim bisect artifacts <runId>
-epochsim failures list
+epochsim run --help
+epochsim run artifacts example --compress --end-tick 10
+epochsim verify-run artifacts example
+epochsim bisect artifacts example
 ```
 
 ## Documentation
@@ -148,6 +150,8 @@ epochsim failures list
 Runnable examples are in [src/EpochSim.Samples](src/EpochSim.Samples).
 
 ## Development
+
+Install the SDK pinned in [global.json](global.json) or a later patch in the same feature band.
 
 ```bash
 dotnet build EpochSim.slnx -m:1

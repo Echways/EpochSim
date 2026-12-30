@@ -6,6 +6,8 @@ namespace EpochSim.Cli.Commands;
 
 public sealed class InspectRunCommand : ICliCommand
 {
+    public string Help => "inspect-run <artifactsRoot> <runId>";
+
     public int Execute(CommandContext ctx, string[] args)
     {
         if (args.Length == 0)

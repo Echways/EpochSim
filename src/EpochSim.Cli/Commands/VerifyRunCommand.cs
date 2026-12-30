@@ -15,7 +15,7 @@ namespace EpochSim.Cli.Commands;
 
 public sealed class VerifyRunCommand : DomainCommandBase
 {
-    public string Help =>
+    public override string Help =>
         """
         verify-run <artifactsRoot> [runId] [--end-tick N] [--seed N]
 

@@ -8,6 +8,8 @@ namespace EpochSim.Cli.Commands;
 
 public sealed class TimelineCommand : ICliCommand
 {
+    public string Help => "timeline <artifactsRoot> [runId] [fromTick] [toTick] [maxPerTick] [maxPayloadChars] [--kind K]...";
+
     public int Execute(CommandContext ctx, string[] args)
     {
         var runParse = CliParsing.ParseRunIdIfPresent(args);

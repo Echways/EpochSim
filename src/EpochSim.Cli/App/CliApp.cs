@@ -58,32 +58,44 @@ public sealed class CliApp
             commandArgs = args.Length > 1 ? args.Skip(1).ToArray() : Array.Empty<string>();
         }
 
-        using var cts = new CancellationTokenSource();
-        Console.CancelKeyPress += (_, e) =>
-        {
-            e.Cancel = true;
-            cts.Cancel();
-        };
-
-        var ctx = new CommandContext(
-            root,
-            DomainAdapterRegistry.Default,
-            cts.Token);
-
         if (!_commands.TryGetValue(commandName, out var command))
         {
             PrintUsage();
             return Task.FromResult(2);
         }
 
-        if (commandArgs.Any(IsHelpFlag))
+        if (args.Skip(1).Any(IsHelpFlag))
         {
             Console.WriteLine(command.Help);
+            if (command is DomainCommandBase)
+                Console.WriteLine("  --adapter name   Select a registered domain adapter (default: population)");
             return Task.FromResult(0);
         }
 
+        using var cts = new CancellationTokenSource();
+        void Cancel(object? sender, ConsoleCancelEventArgs e)
+        {
+            e.Cancel = true;
+            cts.Cancel();
+        }
+
+        Console.CancelKeyPress += Cancel;
         try
         {
+            var adapter = DomainAdapterRegistry.Default;
+            if (command is DomainCommandBase)
+            {
+                var index = Array.FindIndex(commandArgs, a => a.Equals("--adapter", StringComparison.OrdinalIgnoreCase));
+                if (index >= 0)
+                {
+                    if (index + 1 >= commandArgs.Length || string.IsNullOrWhiteSpace(commandArgs[index + 1]))
+                        throw new ArgumentException("--adapter requires a name.");
+                    adapter = DomainAdapterRegistry.Resolve(commandArgs[index + 1]);
+                    commandArgs = [.. commandArgs[..index], .. commandArgs[(index + 2)..]];
+                }
+            }
+
+            var ctx = new CommandContext(root, adapter, cts.Token);
             var rc = command.Execute(ctx, commandArgs);
             return Task.FromResult(rc);
         }
@@ -92,34 +104,26 @@ public sealed class CliApp
             Console.Error.WriteLine(ex.Message);
             return Task.FromResult(2);
         }
+        finally
+        {
+            Console.CancelKeyPress -= Cancel;
+        }
     }
 
     private static bool IsHelpFlag(string arg) =>
         string.Equals(arg, "--help", StringComparison.OrdinalIgnoreCase)
         || string.Equals(arg, "-h", StringComparison.OrdinalIgnoreCase);
 
-    private static void PrintUsage()
+    private void PrintUsage()
     {
         Console.WriteLine("Usage:");
-        Console.WriteLine("  init [targetDir]");
-        Console.WriteLine("  run <artifactsRoot> [runId] [--end-tick N] [--seed N] [--guard-state] [--compress]");
-        Console.WriteLine("      [--fingerprint-every N] [--snapshot-every N] [--max-pump-steps N]");
-        Console.WriteLine("      [--max-event-dispatches-per-tick N] [--rng-version v1|v2] [--cancel-after-ms N]");
-        Console.WriteLine("  validate-run <artifactsRoot> [runId] [--end-tick N] [--seed N] [--guard-state] [--compress]");
-        Console.WriteLine("      [--fingerprint-every N] [--snapshot-every N] [--max-pump-steps N]");
-        Console.WriteLine("      [--max-event-dispatches-per-tick N] [--rng-version v1|v2] [--cancel-after-ms N]");
-        Console.WriteLine("  fast-replay <artifactsRoot> [runId] [--end-tick N] [--seed N]");
-        Console.WriteLine("  verify-run <artifactsRoot> [runId] [--end-tick N] [--seed N]");
-        Console.WriteLine("  bisect <artifactsRoot> [runId] [--end-tick N] [--seed N]");
-        Console.WriteLine("  event-stats <artifactsRoot> [runId] [topN] [fromTick] [toTick] [--kind K]...");
-        Console.WriteLine("  timeline <artifactsRoot> [runId] [fromTick] [toTick] [maxPerTick] [maxPayloadChars] [--kind K]...");
-        Console.WriteLine("  pretty-inspect <artifactsRoot> [runId]");
-        Console.WriteLine("  list-runs <artifactsRoot> [limit]");
-        Console.WriteLine("  inspect-run <artifactsRoot> <runId>");
-        Console.WriteLine("  repro <artifactsRoot> [runId] [failureTick] [seedOverride]");
-        Console.WriteLine("  fuzz [--adapter name] [--seeds A..B] [--ticks N] [--check-determinism] [--parallel N] [--out dir] [--no-shrink] [--store path]");
-        Console.WriteLine("  failures list|prune|export-test [--store path] (see failures --help)");
-        Console.WriteLine("  list-adapters");
+        foreach (var command in _commands.Values)
+        {
+            using var lines = new StringReader(command.Help);
+            while (lines.ReadLine() is { Length: > 0 } line)
+                Console.WriteLine($"  {line}");
+        }
+
         Console.WriteLine();
         Console.WriteLine("Pass --help to any command for detailed usage.");
     }

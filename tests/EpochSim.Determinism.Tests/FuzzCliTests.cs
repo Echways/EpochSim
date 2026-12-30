@@ -11,6 +11,49 @@ public sealed class FuzzCliTests : IDisposable
             Directory.Delete(_out, recursive: true);
     }
 
+    [Theory]
+    [InlineData("init")]
+    [InlineData("run")]
+    [InlineData("validate-run")]
+    [InlineData("fast-replay")]
+    [InlineData("verify-run")]
+    [InlineData("event-stats")]
+    [InlineData("timeline")]
+    [InlineData("pretty-inspect")]
+    [InlineData("list-runs")]
+    [InlineData("inspect-run")]
+    [InlineData("bisect")]
+    [InlineData("repro")]
+    [InlineData("fuzz")]
+    [InlineData("failures")]
+    [InlineData("list-adapters")]
+    public async Task HelpWithoutRootShowsCommandUsage(string name)
+    {
+        var (rc, output) = await RunCli(name, "--help");
+
+        Assert.Equal(0, rc);
+        Assert.StartsWith(name, output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task RunRecordsSelectedAdapter()
+    {
+        var (rc, _) = await RunCli("run", _out, "demo", "--adapter", "fuzzbug", "--end-tick", "1");
+
+        Assert.Equal(0, rc);
+        var path = Path.Combine(_out, "demo", "manifest.json");
+        Assert.Equal("fuzzbug", EpochSim.Execution.RunArtifacts.RunManifestReader.TryRead(path)?.Domain);
+    }
+
+    [Fact]
+    public async Task RunRejectsUnknownAdapterBeforeWritingArtifacts()
+    {
+        var (rc, _) = await RunCli("run", _out, "--adapter", "unknown");
+
+        Assert.Equal(2, rc);
+        Assert.False(Directory.Exists(_out));
+    }
+
     [Fact]
     public async Task Fuzz_OnBuggyAdapter_Returns2AndPrintsSeedDiffAndRepro()
     {

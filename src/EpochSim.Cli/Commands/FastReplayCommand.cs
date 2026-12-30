@@ -10,7 +10,7 @@ namespace EpochSim.Cli.Commands;
 
 public sealed class FastReplayCommand : DomainCommandBase
 {
-    public string Help =>
+    public override string Help =>
         """
         fast-replay <artifactsRoot> [runId] [--end-tick N] [--seed N]
 

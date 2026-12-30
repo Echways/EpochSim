@@ -6,6 +6,8 @@ namespace EpochSim.Cli.Commands;
 
 public abstract class DomainCommandBase : ICliCommand
 {
+    public abstract string Help { get; }
+
     public int Execute(CommandContext ctx, string[] args)
         => DomainAdapterDispatch.Invoke(ctx.Adapter, new Invoker(this, ctx, args));
 
@@ -22,7 +24,7 @@ public abstract class DomainCommandBase : ICliCommand
             Console.Error.WriteLine(
                 $"Domain mismatch: this run was created with domain '{manifestDomain}' " +
                 $"but the CLI is loaded with domain '{adapter.Name}'. " +
-                $"Use --adapter '{manifestDomain}' or --adapter-assembly to load the correct adapter, " +
+                $"Use --adapter '{manifestDomain}' to load the correct adapter, " +
                 $"or run 'list-adapters' to see registered adapters.");
             return false;
         }
