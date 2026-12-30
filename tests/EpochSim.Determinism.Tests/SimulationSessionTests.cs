@@ -1,9 +1,55 @@
 using EpochSim.Execution;
+using EpochSim.Execution.Middleware;
 using EpochSim.Kernel.Time;
 using EpochSim.Samples.Population;
 
 public sealed class SimulationSessionTests
 {
+    [Fact]
+    public void RunEndReportsLastCompletedTickAfterMixedSteps()
+    {
+        var engine = CreateEngine();
+        var probe = new EndProbe();
+        engine.AddMiddleware(probe);
+        using (var session = engine.CreateSession(new WorldState(), 1))
+        {
+            session.RunUntil(2);
+            session.TickOnce();
+            session.RunUntil(1);
+        }
+
+        Assert.Equal(3, probe.EndTick);
+    }
+
+    private sealed class EndProbe : IExecutionMiddleware
+    {
+        public long EndTick { get; private set; }
+
+        public void OnRunEnd(RunInfo info) => EndTick = info.EndTickInclusive.Tick;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Session_ProcessesMaximumTickOnce(bool useRunUntil)
+    {
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        using var session = new SimulationEngine<WorldState>().CreateSession(new WorldState(), seed: 12345,
+            start: new SimTime(long.MaxValue - 1));
+        Assert.True(session.TickOnce(cancellation.Token));
+        Assert.Equal(long.MaxValue, session.CurrentTime.Tick);
+
+        if (useRunUntil)
+            session.RunUntil(long.MaxValue, cancellation.Token);
+        else
+            Assert.True(session.TickOnce(cancellation.Token));
+
+        Assert.Equal(long.MaxValue, session.CurrentTime.Tick);
+        Assert.False(session.TickOnce(cancellation.Token));
+        session.RunUntil(long.MaxValue, cancellation.Token);
+        Assert.False(session.TickOnce(cancellation.Token));
+    }
+
     [Fact]
     public void SessionRunUntil_MatchesRunTicks_ForDeterministicScenario()
     {

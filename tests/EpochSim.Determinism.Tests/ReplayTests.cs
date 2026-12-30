@@ -8,6 +8,30 @@ using Xunit;
 public sealed class ReplayTests
 {
     [Fact]
+    public void ReplayStopsAfterLastRepresentableTick()
+    {
+        var engine = new SimulationEngine<WorldState>();
+        var last = new SimTime(long.MaxValue);
+        var probe = new TickProbe();
+        engine.AddMiddleware(probe);
+
+        engine.ReplayFromLog(new WorldState(), 1, last, last, entries: [], codec: new PopulationEventCodec());
+
+        Assert.Equal(1, probe.Count);
+    }
+
+    private sealed class TickProbe : IExecutionMiddleware
+    {
+        public int Count { get; private set; }
+
+        public void OnTickStart(SimTime time)
+        {
+            Assert.Equal(long.MaxValue, time.Tick);
+            Count++;
+        }
+    }
+
+    [Fact]
     public void RunThenReplay_ProducesSameState()
     {
         var path = Path.Combine(Path.GetTempPath(), $"epochsim-events-{Guid.NewGuid():N}.jsonl");

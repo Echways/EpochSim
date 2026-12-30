@@ -64,6 +64,10 @@ public sealed class SimulationSession<TState> : IDisposable
     public bool TickOnce(CancellationToken cancellationToken = default)
     {
         EnsureNotDisposed();
+
+        if (_hasCompletedTick && _lastCompletedTick.Tick == long.MaxValue)
+            return false;
+
         cancellationToken.ThrowIfCancellationRequested();
 
         var time = CurrentTime;
@@ -89,7 +93,8 @@ public sealed class SimulationSession<TState> : IDisposable
 
             _lastCompletedTick = time;
             _hasCompletedTick = true;
-            CurrentTime = CurrentTime.AddTicks(1);
+            if (time.Tick < long.MaxValue)
+                CurrentTime = time.AddTicks(1);
             return true;
         }
         catch (Exception ex)
@@ -105,7 +110,10 @@ public sealed class SimulationSession<TState> : IDisposable
         _lastRequestedEndInclusive = endInclusive;
 
         while (CurrentTime.Tick <= endInclusive.Tick)
-            TickOnce(cancellationToken);
+        {
+            if (!TickOnce(cancellationToken))
+                break;
+        }
     }
 
     public void RunUntil(long endTickInclusive, CancellationToken cancellationToken = default)
@@ -117,7 +125,8 @@ public sealed class SimulationSession<TState> : IDisposable
             return;
 
         _disposed = true;
-        var endInfo = _runInfo with { EndTickInclusive = ResolveEndTickForInfo() };
+        var end = _hasCompletedTick && !_failedNotified ? _lastCompletedTick : ResolveEndTickForInfo();
+        var endInfo = _runInfo with { EndTickInclusive = end };
         _engine.NotifyRunEnd(endInfo);
     }
 

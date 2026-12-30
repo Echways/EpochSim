@@ -35,7 +35,9 @@ public sealed class CommandInbox
             var count = 0;
             while (_queue.Count > 0)
             {
-                buffer.Enqueue(_queue.Dequeue());
+                var command = _queue.Peek();
+                buffer.Enqueue(command);
+                _queue.Dequeue();
                 count++;
             }
 
@@ -100,10 +102,10 @@ public sealed class ScheduledCommandInbox
         {
             var drained = 0;
 
-            while (_queue.TryPeek(out _, out var priority) && priority.Tick <= now.Tick)
+            while (_queue.TryPeek(out var command, out var priority) && priority.Tick <= now.Tick)
             {
-                var command = _queue.Dequeue();
                 buffer.Enqueue(command);
+                _queue.Dequeue();
                 drained++;
             }
 

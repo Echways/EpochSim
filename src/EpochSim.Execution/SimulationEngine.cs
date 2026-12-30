@@ -276,6 +276,8 @@ public sealed class SimulationEngine<TState>
                 }
 
                 NotifyTickEnd(time);
+                if (time == endInclusive)
+                    break;
                 time = time.AddTicks(1);
             }
         }

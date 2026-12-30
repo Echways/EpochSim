@@ -38,4 +38,5 @@ public sealed class WorldState
 ## Поведение
 
 - `CurrentTime` указывает на следующий тик к выполнению.
+- После тика `long.MaxValue` значение `CurrentTime` остаётся прежним. Последующие вызовы `TickOnce()` возвращают `false`, а `RunUntil` больше не выполняет тики.
 - `RunTicks` реализован поверх сессии.

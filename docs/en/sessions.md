@@ -38,4 +38,5 @@ public sealed class WorldState
 ## Behavior
 
 - `CurrentTime` points to the next tick to execute.
+- After tick `long.MaxValue`, `CurrentTime` stays at that tick. Further calls to `TickOnce()` return `false` and `RunUntil` does no work.
 - `RunTicks` is implemented on top of the session.

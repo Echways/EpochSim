@@ -1,5 +1,6 @@
 using EpochSim;
 using EpochSim.Kernel.Messaging;
+using EpochSim.Kernel.Time;
 
 public sealed class CommandInboxTests
 {
@@ -43,6 +44,57 @@ public sealed class CommandInboxTests
 
         Assert.Equal([7, 8], state.Values);
         Assert.Equal(0, inbox.Count);
+    }
+
+    [Fact]
+    public void CommandInbox_RetainsRejectedAndPendingCommandsForRetry()
+    {
+        var inbox = new CommandInbox();
+        inbox.Enqueue(new AppendValue(1));
+        inbox.Enqueue(new AppendValue(2));
+        inbox.Enqueue(new AppendValue(3));
+        var buffer = new RejectOnceBuffer();
+
+        Assert.Throws<InvalidOperationException>(() => inbox.DrainTo(buffer));
+        Assert.Equal(3, inbox.Count);
+
+        Assert.Equal(3, inbox.DrainTo(buffer));
+        Assert.Equal([1, 2, 3], buffer.Drain().Cast<AppendValue>().Select(command => command.Value));
+    }
+
+    [Fact]
+    public void ScheduledCommandInbox_RetainsRejectedAndPendingCommandsForRetry()
+    {
+        var inbox = new ScheduledCommandInbox();
+        inbox.Enqueue(2, new AppendValue(20));
+        inbox.Enqueue(1, new AppendValue(10));
+        inbox.Enqueue(2, new AppendValue(21));
+        var buffer = new RejectOnceBuffer();
+
+        Assert.Throws<InvalidOperationException>(() => inbox.DrainAt(new SimTime(2), buffer));
+        Assert.Equal(3, inbox.Count);
+
+        Assert.Equal(3, inbox.DrainAt(new SimTime(2), buffer));
+        Assert.Equal([10, 20, 21], buffer.Drain().Cast<AppendValue>().Select(command => command.Value));
+    }
+
+    private sealed class RejectOnceBuffer : ICommandBuffer
+    {
+        private readonly CommandBuffer _inner = new();
+        private bool _reject = true;
+
+        public void Enqueue(ICommand command)
+        {
+            if (_reject)
+            {
+                _reject = false;
+                throw new InvalidOperationException();
+            }
+
+            _inner.Enqueue(command);
+        }
+
+        public IReadOnlyList<ICommand> Drain() => _inner.Drain();
     }
 
     private sealed class InboxState
