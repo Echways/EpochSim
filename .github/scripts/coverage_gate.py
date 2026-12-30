@@ -11,18 +11,26 @@ def bar(rate: float, width: int = 20) -> str:
     return "#" * filled + "." * (width - filled)
 
 
-def counters(node: ET.Element) -> tuple[int, int, int, int]:
-    lines_covered = lines_valid = branches_covered = branches_valid = 0
-    for line in node.iter("line"):
-        lines_valid += 1
-        if int(line.get("hits", "0")) > 0:
-            lines_covered += 1
-        coverage = line.get("condition-coverage", "") if line.get("branch") == "True" else ""
-        if "(" in coverage and "/" in coverage:
-            covered, valid = coverage.split("(", 1)[1].rstrip(")").split("/")
-            branches_covered += int(covered)
-            branches_valid += int(valid)
-    return lines_covered, lines_valid, branches_covered, branches_valid
+LineKey = tuple[str, str, str]
+Counts = tuple[int, int, int, int]
+
+
+def merge_package(package: ET.Element, source: str, records: dict[LineKey, Counts]) -> None:
+    for cls in package.iter("class"):
+        filename = os.path.normpath(os.path.join(source, cls.get("filename", "")))
+        # Coverlet also repeats these lines under each method.
+        for line in cls.findall("lines/line"):
+            key = (filename, cls.get("name", ""), line.attrib["number"])
+            hit = int(line.get("hits", "0")) > 0
+            covered = valid = 0
+            coverage = line.get("condition-coverage", "")
+            if "(" in coverage and "/" in coverage:
+                covered, valid = map(int, coverage.split("(", 1)[1].rstrip(")").split("/"))
+
+            # Cobertura lacks branch IDs. Keep the best observed count rather
+            # than assuming different test projects hit disjoint branches.
+            old_hit, _, old_covered, old_valid = records.get(key, (0, 0, 0, 0))
+            records[key] = (max(old_hit, int(hit)), 1, max(old_covered, covered), max(old_valid, valid))
 
 
 def gather(paths: list[str]) -> list[Path]:
@@ -49,14 +57,27 @@ def main() -> int:
         emit(f"## {args.title}: no data\n\n> No Cobertura report was produced.\n")
         return 1
 
-    packages: dict[str, list[int]] = {}
-    total = [0, 0, 0, 0]
+    records: dict[str, dict[LineKey, Counts]] = {}
     for file in files:
-        for package in ET.parse(file).getroot().iter("package"):
-            slot = packages.setdefault(package.get("name") or "(unnamed)", [0, 0, 0, 0])
-            for index, value in enumerate(counters(package)):
-                slot[index] += value
-                total[index] += value
+        report = ET.parse(file)
+        source = report.findtext("sources/source", "")
+        for package in report.iter("package"):
+            name = package.get("name") or "(unnamed)"
+            merge_package(package, source, records.setdefault(name, {}))
+
+    packages = {}
+    total = [0, 0, 0, 0]
+    for name, entries in records.items():
+        if not entries:
+            continue
+        counts = [sum(column) for column in zip(*entries.values())]
+        packages[name] = counts
+        for index, value in enumerate(counts):
+            total[index] += value
+
+    if not packages:
+        emit(f"## {args.title}: no data\n\n> No class lines found in the reports.\n")
+        return 1
 
     line_rate = total[0] / total[1] if total[1] else 0.0
     branch_rate = total[2] / total[3] if total[3] else 0.0
@@ -71,13 +92,13 @@ def main() -> int:
         "",
         f"`{bar(branch_rate)}` **{branch_rate * 100:.1f}%** branches ({total[2]}/{total[3]}), floor {args.min_branch:.0f}%",
         "",
-        "| Result | Assembly | Lines | Branches |",
-        "|---|---|---:|---:|",
+        "| Assembly | Lines | Branches |",
+        "|---|---:|---:|",
     ]
     for name, (lc, lv, bc, bv) in sorted(packages.items(), key=lambda kv: kv[1][0] / max(kv[1][1], 1)):
         rate = lc / lv if lv else 0.0
         lines.append(
-            f"| {'ok' if rate >= min_line else 'FAIL'} | `{name}` | "
+            f"| `{name}` | "
             f"{rate * 100:.1f}% <sub>{lc}/{lv}</sub> | "
             f"{(bc / bv * 100) if bv else 0:.1f}% <sub>{bc}/{bv}</sub> |"
         )

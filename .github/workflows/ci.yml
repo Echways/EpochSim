@@ -74,6 +74,7 @@ jobs:
       - name: Coverage gate
         if: runner.os == 'Linux'
         run: |
+          python3 .github/scripts/test_coverage_gate.py
           python3 .github/scripts/coverage_gate.py \
             --min-line "$COVERAGE_MIN_LINE" --min-branch "$COVERAGE_MIN_BRANCH" \
             artifacts/test/*/*.cobertura.xml
