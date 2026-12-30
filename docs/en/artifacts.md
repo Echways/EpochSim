@@ -6,6 +6,8 @@
 artifacts/<runId>/
 ```
 
+Run IDs must be single directory names. Set the parent path with `WithRootDirectory` and the name with `WithRunId`.
+
 ## Files
 
 | File                                    | Content                    |

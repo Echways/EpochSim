@@ -30,10 +30,7 @@ internal sealed class FuzzSeedRunner<TState>(FuzzSettings<TState> settings)
     public string WriteArtifacts(FuzzFailure failure)
     {
         var root = settings.ArtifactsRoot ?? throw new InvalidOperationException("ArtifactsRoot is not configured.");
-        var runId = $"fuzz-{failure.Seed}";
-        var runDir = Path.Combine(root, runId);
-        if (Directory.Exists(runDir))
-            Directory.Delete(runDir, recursive: true);
+        var runId = ReserveRunDirectory(root, failure.Seed);
 
         var state = settings.StateFactory();
         var invariants = CreateInvariants();
@@ -60,6 +57,29 @@ internal sealed class FuzzSeedRunner<TState>(FuzzSettings<TState> settings)
         }
 
         return scope.Paths.RunDir;
+    }
+
+    private static string ReserveRunDirectory(string root, ulong seed)
+    {
+        var name = $"fuzz-{seed}";
+        var pending = Directory.CreateDirectory(Path.Combine(root, $".pending-{Guid.NewGuid():N}"));
+        try
+        {
+            // Moving a fresh directory reserves the name even when two runs finish together.
+            Directory.Move(pending.FullName, Path.Combine(root, name));
+            return name;
+        }
+        catch (IOException) when (Path.Exists(Path.Combine(root, name)))
+        {
+            var unique = $"{name}-{Guid.NewGuid():N}";
+            Directory.Move(pending.FullName, Path.Combine(root, unique));
+            return unique;
+        }
+        finally
+        {
+            if (Directory.Exists(pending.FullName))
+                pending.Delete();
+        }
     }
 
     private static bool IsExpectedFailure(Exception exception, FuzzFailure failure)
