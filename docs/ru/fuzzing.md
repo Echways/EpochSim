@@ -407,7 +407,15 @@ Seed выполняются параллельно, один прогон на �
 ## Командная строка
 
 ```bash
-epochsim fuzz --adapter fuzzbug --seeds 1..1000 --ticks 500
+epochsim fuzz --adapter fuzzbug --seeds 1..10 --ticks 500
+```
+
+На тике 426 при seed `4` значение `Pending` падает с 0 до −1. Это нарушает инвариант `QueueNonNegative`. Чтобы повторить сбой только для этого seed, выполните команду из строки `Repro`.
+
+![Изменения состояния очереди и команда воспроизведения для seed 4](../images/fuzz.png)
+
+```bash
+epochsim fuzz --adapter fuzzbug --seeds 4 --ticks 426 --out artifacts
 ```
 
 | Опция                 | По умолчанию | Смысл                                           |

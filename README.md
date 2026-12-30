@@ -136,6 +136,10 @@ epochsim verify-run artifacts example
 epochsim bisect artifacts example
 ```
 
+During replay, `verify-run` prints `VerifyOK` when the state fingerprints match. Here `bisect` found no invariant violation through tick 10.
+
+<img src="docs/images/verify.png" width="452" alt="Verification and bisect results for the example run">
+
 ## Documentation
 
 | Guide                                  | Contents                                            |

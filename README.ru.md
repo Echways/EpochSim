@@ -136,6 +136,10 @@ epochsim verify-run artifacts example
 epochsim bisect artifacts example
 ```
 
+После воспроизведения `verify-run` выводит `VerifyOK`, если отпечатки состояния совпали. Ответ `bisect` означает, что до тика 10 включительно инварианты не нарушались.
+
+<img src="docs/images/verify.png" width="452" alt="Результаты verify-run и bisect для прогона example">
+
 ## Документация
 
 | Руководство                            | Содержание                                          |
