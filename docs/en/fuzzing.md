@@ -407,7 +407,15 @@ Seeds run in parallel, one run per thread. The report does not depend on `Parall
 ## Command line
 
 ```bash
-epochsim fuzz --adapter fuzzbug --seeds 1..1000 --ticks 500
+epochsim fuzz --adapter fuzzbug --seeds 1..10 --ticks 500
+```
+
+With seed `4`, `Pending` drops from 0 to −1 at tick 426, violating `QueueNonNegative`. Run the command from the `Repro` line to reproduce the failure with just that seed.
+
+![Queue state changes and replay command for seed 4](../images/fuzz.png)
+
+```bash
+epochsim fuzz --adapter fuzzbug --seeds 4 --ticks 426 --out artifacts
 ```
 
 | Option                | Default      | Meaning                                         |
