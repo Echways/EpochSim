@@ -151,7 +151,7 @@ Runnable examples are in [src/EpochSim.Samples](src/EpochSim.Samples).
 
 ## Development
 
-Install the SDK pinned in [global.json](global.json) or a later patch in the same feature band.
+Install .NET SDK 10.0.111 or a newer stable 10.0 SDK (see [global.json](global.json)).
 
 ```bash
 dotnet build EpochSim.slnx -m:1

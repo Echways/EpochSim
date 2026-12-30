@@ -151,7 +151,7 @@ epochsim bisect artifacts example
 
 ## Разработка
 
-Установите SDK из [global.json](global.json) или более свежий патч той же линейки.
+Установите .NET SDK 10.0.111 или более новый стабильный SDK ветки 10.0 (см. [global.json](global.json)).
 
 ```bash
 dotnet build EpochSim.slnx -m:1

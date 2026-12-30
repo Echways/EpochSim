@@ -87,6 +87,7 @@ jobs:
             -o artifacts/packages
           version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props | head -n1)
           python3 .github/scripts/nupkg_check.py --version "$version" artifacts/packages
+          bash .github/scripts/test_packed_analyzer.sh artifacts/packages "$version"
 
       - name: Verify analyzer is packed
         if: runner.os == 'Linux'
