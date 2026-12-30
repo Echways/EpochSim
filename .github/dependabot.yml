@@ -29,3 +29,8 @@ updates:
         update-types: [minor, patch]
     ignore:
       - dependency-name: EpochSim*
+      # Raising the analyzer host requirement needs a coordinated minimum SDK change.
+      - dependency-name: Microsoft.CodeAnalysis.CSharp
+        update-types: [version-update:semver-minor, version-update:semver-major]
+      - dependency-name: Microsoft.CodeAnalysis.CSharp.Workspaces
+        update-types: [version-update:semver-minor, version-update:semver-major]
