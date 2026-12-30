@@ -249,6 +249,8 @@ Add the `ReproCode` to your `Epoch.Fuzz` call to narrow it to the failing seed:
 
 The run fails on the same tick. With `ArtifactsRoot` the directory `fuzz-<seed>` also holds `manifest.json`, `statefp.jsonl`, the failure report and, with an `EventCodec`, the event log, so `epochsim verify-run`, `bisect` and `repro` can work on it.
 
+If the directory already exists, EpochSim preserves it and adds a unique suffix to the new directory name. Use `failure.ArtifactsDir` to locate the new run.
+
 When `Commands` is configured, `ReproCode` keeps the configured `Ticks`, not the failing tick: the command plan is generated for the configured length, and a different length may generate a different plan. It also carries `OnlyCommands` for a shrunk failure.
 
 ## Shrinking

@@ -14,7 +14,17 @@ public sealed class RunPaths(string rootDir, string runId)
     public const string FailureSnapshotFileName = "failure-snapshot.json";
 
     public string RootDir { get; } = rootDir;
-    public string RunId { get; } = runId;
+    public string RunId { get; } = ValidateRunId(runId);
+
+    private static string ValidateRunId(string runId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(runId);
+        if (runId.Trim() is "." or ".." || runId.IndexOfAny(['/', '\\', ':']) >= 0 ||
+            runId.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            throw new ArgumentException("Run ID must be a single directory name.", nameof(runId));
+
+        return runId;
+    }
 
     public string RunDir => Path.Combine(RootDir, RunId);
     public string EventsPath => Path.Combine(RunDir, EventsFileName);

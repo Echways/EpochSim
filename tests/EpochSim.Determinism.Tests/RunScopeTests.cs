@@ -8,6 +8,19 @@ using EpochSim.Serialization.State;
 
 public sealed class RunScopeTests
 {
+    [Theory]
+    [InlineData(".")]
+    [InlineData("..")]
+    [InlineData("../other")]
+    [InlineData(@"..\other")]
+    [InlineData("/absolute")]
+    [InlineData(@"C:\other")]
+    [InlineData("  ")]
+    public void RunPathsRejectsInvalidDirectoryNames(string id)
+    {
+        Assert.Throws<ArgumentException>(() => new RunPaths("runs", id));
+    }
+
     [Fact]
     public void BuildRunScope_CreatesExpectedArtifacts_AndDisposesCleanly()
     {

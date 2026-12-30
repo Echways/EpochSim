@@ -235,6 +235,24 @@ public sealed class FuzzTests : IDisposable
     }
 
     [Fact]
+    public void ArtifactsRoot_RepeatedFailurePreservesPreviousRun()
+    {
+        string Run() => Assert.Single(FuzzJobQueue(f => f.Seeds(BugSeed, BugSeed)
+            .Ticks(RunTicks).ArtifactsRoot(_artifactsRoot)).Failures).ArtifactsDir!;
+
+        var first = Run();
+        var note = Path.Combine(first, "notes.txt");
+        File.WriteAllText(note, "keep");
+
+        var second = Run();
+
+        Assert.NotEqual(first, second);
+        Assert.Equal("keep", File.ReadAllText(note));
+        Assert.True(File.Exists(Path.Combine(second, "manifest.json")));
+        Assert.Equal(2, Directory.GetDirectories(_artifactsRoot).Length);
+    }
+
+    [Fact]
     public void ArtifactsRoot_WithoutCodec_StillWritesManifestAndFingerprints()
     {
         var report = FuzzJobQueue(f => f.Seeds(BugSeed, BugSeed).Ticks(RunTicks).ArtifactsRoot(_artifactsRoot));
