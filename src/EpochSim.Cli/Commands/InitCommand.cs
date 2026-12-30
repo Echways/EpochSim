@@ -5,6 +5,8 @@ namespace EpochSim.Cli.Commands;
 
 public sealed class InitCommand : ICliCommand
 {
+    public string Help => "init [targetDir]";
+
     public int Execute(CommandContext ctx, string[] args)
     {
         var targetArg = args.Length > 0 ? args[0] : ctx.Root;

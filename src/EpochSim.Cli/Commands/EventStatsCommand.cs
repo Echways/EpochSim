@@ -6,6 +6,8 @@ namespace EpochSim.Cli.Commands;
 
 public sealed class EventStatsCommand : ICliCommand
 {
+    public string Help => "event-stats <artifactsRoot> [runId] [topN] [fromTick] [toTick] [--kind K]...";
+
     public int Execute(CommandContext ctx, string[] args)
     {
         var runParse = CliParsing.ParseRunIdIfPresent(args);

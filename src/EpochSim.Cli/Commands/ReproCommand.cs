@@ -16,6 +16,8 @@ namespace EpochSim.Cli.Commands;
 
 public sealed class ReproCommand : DomainCommandBase
 {
+    public override string Help => "repro <artifactsRoot> [runId] [failureTick] [seedOverride]";
+
     protected override int Execute<TState>(IDomainAdapter<TState> adapter, CommandContext ctx, string[] args)
     {
         var runArg = args.Length > 0 ? args[0] : "";

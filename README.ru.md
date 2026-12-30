@@ -127,11 +127,13 @@ public sealed class WorldState
 
 ## Командная строка
 
+Замените `example` новым идентификатором прогона. Чтобы выбрать модель для запуска или воспроизведения, укажите `--adapter имя` после каталога артефактов. Команда `epochsim list-adapters` покажет доступные имена.
+
 ```bash
-epochsim fuzz --adapter fuzzbug --seeds 1..1000
-epochsim verify-run artifacts <runId>
-epochsim bisect artifacts <runId>
-epochsim failures list
+epochsim run --help
+epochsim run artifacts example --compress --end-tick 10
+epochsim verify-run artifacts example
+epochsim bisect artifacts example
 ```
 
 ## Документация
@@ -148,6 +150,8 @@ epochsim failures list
 Запускаемые примеры лежат в [src/EpochSim.Samples](src/EpochSim.Samples).
 
 ## Разработка
+
+Установите SDK из [global.json](global.json) или более свежий патч той же линейки.
 
 ```bash
 dotnet build EpochSim.slnx -m:1

@@ -13,7 +13,7 @@ namespace EpochSim.Cli.Commands;
 
 public sealed class RunCommand : DomainCommandBase
 {
-    public string Help =>
+    public override string Help =>
         """
         run <artifactsRoot> [runId] [--end-tick N] [--seed N] [--guard-state] [--compress]
             [--fingerprint-every N] [--snapshot-every N] [--max-pump-steps N]
