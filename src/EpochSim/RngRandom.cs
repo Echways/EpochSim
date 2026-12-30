@@ -52,7 +52,7 @@ internal sealed class RngRandom(IRng rng) : Random
 
         for (var offset = 0; offset < buffer.Length; offset += word.Length)
         {
-            BitConverter.TryWriteBytes(word, rng.NextU64());
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt64LittleEndian(word, rng.NextU64());
             word[..Math.Min(word.Length, buffer.Length - offset)].CopyTo(buffer[offset..]);
         }
     }

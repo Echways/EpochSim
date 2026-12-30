@@ -19,15 +19,16 @@ public static class MinReproWriter
         var dir = Path.Combine(paths.RunDir, "minrepro", $"tick-{failureTick}");
         Directory.CreateDirectory(dir);
 
-        var bestSnapPath = SnapshotLocator.FindBestSnapshot(paths.SnapshotsDir, Math.Max(0, failureTick - 1));
+        var bestSnapPath = SnapshotLocator.FindBestSnapshot(paths.SnapshotsDir, failureTick <= 0 ? -1 : failureTick - 1);
         long snapTick;
 
         var snapshotOutPath = Path.Combine(dir, "snapshot.json");
         if (bestSnapPath is null)
         {
             var stateJson = serializer.Serialize(newState());
-            SnapshotWriter.Write(snapshotOutPath, 0, stateJson);
-            snapTick = 0;
+            // The initial state precedes all events, including those at tick zero.
+            SnapshotWriter.Write(snapshotOutPath, -1, stateJson);
+            snapTick = -1;
         }
         else
         {

@@ -17,7 +17,7 @@ public static class SnapshotLocator
             var tickText = name.Substring("snapshot-".Length);
             if (!long.TryParse(tickText, out var tick)) continue;
 
-            if (tick <= tickInclusive && tick > bestTick)
+            if (tick <= tickInclusive && (bestPath is null || tick > bestTick))
             {
                 bestTick = tick;
                 bestPath = file;

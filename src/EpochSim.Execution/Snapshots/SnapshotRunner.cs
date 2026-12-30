@@ -21,7 +21,8 @@ public static class SnapshotRunner
         CancellationToken cancellationToken = default,
         long? maxSnapshotTick = null)
     {
-        var snapshotPath = SnapshotLocator.FindBestSnapshot(snapshotsDir, maxSnapshotTick ?? endTick);
+        var limit = Math.Min(endTick, maxSnapshotTick ?? endTick);
+        var snapshotPath = SnapshotLocator.FindBestSnapshot(snapshotsDir, limit);
 
         TState state;
         long startTick;
@@ -34,7 +35,11 @@ public static class SnapshotRunner
         else
         {
             var snap = SnapshotReader.Read(snapshotPath);
+            if (snap.Tick > limit)
+                throw new FormatException("Snapshot tick exceeds the requested replay boundary.");
             state = serializer.Deserialize(snap.StateJson);
+            if (snap.Tick == long.MaxValue)
+                return state;
             startTick = snap.Tick + 1;
         }
 
