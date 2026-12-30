@@ -8,16 +8,19 @@ from pathlib import Path
 SEVERITIES = ["low", "moderate", "high", "critical"]
 
 
-def load(path: str | None) -> dict:
-    if not path:
-        return {}
-    file = Path(path)
-    if not file.is_file() or not file.stat().st_size:
-        return {}
-    try:
-        return json.loads(file.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
-        return {}
+def load(path: str, mode: str) -> dict:
+    report = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    if not isinstance(report, dict) or report.get("version") != 1:
+        raise ValueError(f"{path}: expected a NuGet v1 report")
+    parameters = report.get("parameters")
+    if not isinstance(parameters, str) or not {mode, "--include-transitive"} <= set(parameters.split()):
+        raise ValueError(f"{path}: expected {mode} --include-transitive")
+    projects = report.get("projects")
+    if not isinstance(projects, list) or not projects or any(
+        not isinstance(project, dict) or not project.get("path") for project in projects
+    ):
+        raise ValueError(f"{path}: missing or invalid project list")
+    return report
 
 
 def walk(report: dict):
@@ -31,15 +34,21 @@ def walk(report: dict):
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--vulnerable", help="json from dotnet list package --vulnerable")
+    parser.add_argument("--vulnerable", required=True, help="json from dotnet list package --vulnerable")
     parser.add_argument("--deprecated", help="json from dotnet list package --deprecated")
     parser.add_argument("--fail-on", choices=SEVERITIES + ["never"], default="moderate")
     args = parser.parse_args()
 
+    try:
+        vulnerable = load(args.vulnerable, "--vulnerable")
+        deprecated = load(args.deprecated, "--deprecated") if args.deprecated else {}
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+
     floor = SEVERITIES.index(args.fail_on) if args.fail_on != "never" else len(SEVERITIES)
 
     findings = []
-    for project, package, transitive in walk(load(args.vulnerable)):
+    for project, package, transitive in walk(vulnerable):
         for advisory in package.get("vulnerabilities") or []:
             findings.append({
                 "project": project,
@@ -53,7 +62,7 @@ def main() -> int:
     deprecations = [
         (project, package.get("id", "?"), package.get("resolvedVersion", "?"),
          ", ".join(package.get("deprecationReasons") or []))
-        for project, package, _ in walk(load(args.deprecated))
+        for project, package, _ in walk(deprecated)
         if package.get("deprecationReasons")
     ]
 
