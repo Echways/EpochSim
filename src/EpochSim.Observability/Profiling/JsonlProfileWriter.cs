@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace EpochSim.Observability.Profiling;
 
 public sealed class JsonlProfileWriter : IDisposable
@@ -8,19 +6,18 @@ public sealed class JsonlProfileWriter : IDisposable
 
     public JsonlProfileWriter(string path, bool append = false)
     {
-        var fileStream = new FileStream(path, append ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.Read);
-        _writer = new StreamWriter(fileStream, new UTF8Encoding(false));
+        _writer = JsonlWriterHelper.CreateWriter(path, append);
     }
 
     public void Write(in ProfileRecord r)
     {
         _writer.Write("{\"t\":");
-        _writer.Write(r.Time.Tick);
+        JsonlWriterHelper.WriteNumber(_writer, r.Time.Tick);
         _writer.Write(",\"system\":\"");
-        WriteEscaped(r.SystemName);
+        JsonlWriterHelper.WriteEscaped(_writer, r.SystemName);
         _writer.Write('"');
         _writer.Write(",\"elapsed\":");
-        _writer.Write(r.ElapsedStopwatchTicks);
+        JsonlWriterHelper.WriteNumber(_writer, r.ElapsedStopwatchTicks);
         _writer.WriteLine("}");
     }
 
@@ -30,33 +27,5 @@ public sealed class JsonlProfileWriter : IDisposable
     {
         _writer.Flush();
         _writer.Dispose();
-    }
-
-    private void WriteEscaped(ReadOnlySpan<char> s)
-    {
-        foreach (var ch in s)
-        {
-            switch (ch)
-            {
-                case '"':
-                    _writer.Write("\\\"");
-                    break;
-                case '\\':
-                    _writer.Write("\\\\");
-                    break;
-                case '\n':
-                    _writer.Write("\\n");
-                    break;
-                case '\r':
-                    _writer.Write("\\r");
-                    break;
-                case '\t':
-                    _writer.Write("\\t");
-                    break;
-                default:
-                    _writer.Write(ch);
-                    break;
-            }
-        }
     }
 }
